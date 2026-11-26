@@ -16,7 +16,11 @@ Para retomar com o Claude, abra uma sessão nesta pasta e diga:
 | `ui/model.js` | Converte os bytes de cada entrada em ação e a ação de volta em bytes |
 | `ui/layouts.js` | Desenho de cada modelo (12+4 medido do original; os outros são calculados) |
 | `ui/app.js`, `ui/style.css`, `ui/index.html` | Interface |
-| `ui/*.test.mjs` | Testes: `node ui/model.test.mjs && node ui/layouts.test.mjs` |
+| `ui/license.js` | Formato da chave de apoiador (JSON + assinatura Ed25519). Usado pelo app (verifica), pelo worker e por `tools/license.mjs` (assinam) |
+| `ui/support.js` | Aviso de doação ao abrir e antes de Ler/Gravar, até haver chave válida. "Agora não" sempre deixa seguir |
+| `worker/` | Cloudflare Worker `padturn-licenca`: `POST /pedido`, `GET /status`, `POST /kofi` (webhook do Ko-fi). Assina a chave e manda por e-mail. Segredos em `worker/.dev.vars` (fora do git) |
+| `tools/license.mjs` | Gera o par de chaves e assina uma chave à mão |
+| `ui/*.test.mjs`, `worker/index.test.mjs` | Testes: `npm test` |
 | `backups/backup-teclado-original.json` | Configuração original das 3 camadas (só teclas, sem luz) |
 | `re/decomp.c` | App original decompilado com Ghidra (102 funções; `re/idx.txt` é o índice por linha) |
 | `re/tools/q.py` | Script Python para mandar comandos HID na mão (feche o Padturn e o MINI_KEYBOARD antes) |
@@ -33,10 +37,16 @@ open src-tauri/target/release/bundle/macos/Padturn.app
 ```
 
 - **Windows:** o código compila para `x86_64-pc-windows-msvc`. O instalador precisa ser gerado no Windows (`npx tauri build`) ou num CI.
-  - O CI é o GitHub Actions (`.github/workflows/build.yml`), grátis porque o repositório vai ser público.
+  - O CI é o GitHub Actions (`.github/workflows/build.yml`), grátis porque o repositório é público.
+  - `npm test` a cada push. Numa tag `v*` (ou à mão) gera `.dmg` universal e `.exe` (NSIS) num release rascunho, sem assinatura.
+- **Nova versão:** subir a versão em `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`, criar a tag `vX.Y.Z`, dar push e publicar o rascunho no GitHub.
 - **Regra:** o app MINI_KEYBOARD prende o teclado. Feche-o antes de usar o Padturn.
 
-## Estado (2026-11-12)
+## Estado (2026-11-16)
+
+- **v1.0.0 publicada** em 2026-11-16 (https://github.com/eacarva/padturn/releases/tag/v1.0.0): `.dmg` universal, `.exe` e `.app.tar.gz`.
+- Depois da tag só mudou o README.
+- Repositório público, CI verde, `npm test` e `cargo check` passam.
 
 ### Funciona e foi conferido
 
@@ -63,7 +73,7 @@ open src-tauri/target/release/bundle/macos/Padturn.app
    - Falta descobrir o que fazem os modos 0, 3, 4 e 5. Quem tiver o teclado na mão deve testar e dar nome em `LED_MODE_NAMES` (`ui/app.js`), por modelo e firmware.
 3. *(item fundido no 2.)*
 4. **Outros modelos.** O desenho e a ordem dos knobs fora do 12+4 são um palpite. O destaque ao vivo confirma quando alguém tiver um desses modelos.
-5. **CI e instaladores.** Workflow escrito; falta publicar o repositório e rodar (tag `v*` ou à mão). Builds sem assinatura.
+5. **CI e instaladores — feito (2026-11-15/16).** Repositório público, CI verde e v1.0.0 publicada. Falta assinar os builds (Gatekeeper e SmartScreen avisam) quando houver certificado.
 
 ## Últimas mudanças
 
@@ -80,7 +90,7 @@ open src-tauri/target/release/bundle/macos/Padturn.app
 - **Aviso no centro** (estilo HUD do macOS) ao gravar, salvar backup e conectar.
 - **Espaçamento:** escala de 4 px (`--s1`…`--s6` em `style.css`). Seções do painel a 24 px, título→conteúdo 8 px, grupos 12 px. Tirado o rótulo acima do título do painel (o nome da camada já está na barra). Ícones desenhados em SVG no lugar de glifos/emoji. Amostra "sem luz" riscada.
 - **Trava de dialeto:** só grava em teclado `0x514C`. Os `0x1189` falam ch57x-1; o Padturn recusa gravar com mensagem clara.
-- `.github/workflows/build.yml`: testes a cada push; `.dmg` universal e `.exe` (NSIS) numa tag `v*` ou à mão, em release rascunho. **Ainda não rodado.**
+- `.github/workflows/build.yml`: testes a cada push; `.dmg` universal e `.exe` (NSIS) numa tag `v*` ou à mão, em release rascunho. Rodado e verde desde 2026-11-15.
 - `LICENSE.md`: PolyForm Shield 1.0.0 (pode usar e mudar, não pode competir vendendo).
 
 Não conferido: modo escuro (precisaria mudar o sistema), desconectar o cabo de verdade, o pipeline do Windows.
@@ -128,7 +138,7 @@ No painel da direita, quando nada está selecionado. Ali já fica a "Iluminaçã
 
 - Nunca gravar no teclado sem backup funcionando e sem autorização.
 - Mostrar ícones e outros elementos visuais para aprovação antes de aplicar.
-- Repositório privado.
+- Repositório público desde a v1.0.0 (antes era privado). Nada de segredo, e-mail do dono, `re/` ou `backups/` no git.
 - Os códigos de tecla atuais são usados por um remapeador que os transforma em ações do Lightroom. Não trocar sem pedir.
 
 ### Janela e Impeccable v4.9.0 (2026-11-13, tarde)
