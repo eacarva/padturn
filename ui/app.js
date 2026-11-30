@@ -444,18 +444,19 @@ function ledKeySection(c) {
 
 // The vendor app only labels them "LED Mode0..5": the effect lives in each keyboard's firmware, so names are
 // kept per model + firmware ("keys+knobs/fw"). Unknown keyboards get plain "Modo N".
-// 12+4/fw11 names come from the user's keyboard (mode 1 shows per-key colors, mode 2 stays dark).
-const LED_MODE_NAMES = { "12+4/fw11": { 1: "cores por tecla", 2: "sem luz", 3: "irradia para as teclas vizinhas", 4: "arco-íris", 5: "ondas de cor" } };
+// 12+4/fw11 names come from the user's keyboard (mode 0 stays dark, mode 1 shows per-key colors,
+// mode 2 stays dark until a key is pressed, then flashes a color).
+const LED_MODE_NAMES = { "12+4/fw11": { 0: "sem luz", 1: "cores por tecla", 2: "pisca ao apertar", 3: "irradia para as teclas vizinhas", 4: "arco-íris", 5: "ondas de cor" } };
 // Animated modes drawn on the board. wave = mode 5 filmed on the user's keyboard (each key a different hue,
 // drifting through the rainbow, ~10 s per turn); rainbow = mode 4 filmed too (whole board cycles together,
 // ~3 s per turn, slight left-to-right gradient).
 const LED_FX = { "12+4/fw11": { 4: "rainbow", 5: "wave" } };
-// Modes that look identical on a firmware: the alias is hidden and shown as its twin (fw11: 0 = 2, both dark).
-const LED_ALIAS = { "12+4/fw11": { 0: 2 } };
+// Modes that look identical on a firmware: the alias is hidden and shown as its twin (none known yet).
+const LED_ALIAS = {};
 const shownMode = (m) => LED_ALIAS[model()]?.[m] ?? m;
 const modeList = () => [0, 1, 2, 3, 4, 5].filter((m) => !(m in (LED_ALIAS[model()] ?? {})));
-// Modes that light each key with its own configured color (mode 3 radiates it to the neighbours).
-const PER_KEY_MODES = { "12+4/fw11": [1, 3] };
+// Modes that light each key with its own configured color (mode 2 flashes it on press, mode 3 radiates it).
+const PER_KEY_MODES = { "12+4/fw11": [1, 2, 3] };
 const model = () => (S.snap ? `${S.snap.keys}+${S.snap.knobs}/fw${S.snap.firmware}` : "");
 const ledModes = () => {
   const known = S.snap ? LED_MODE_NAMES[model()] ?? {} : {};
@@ -483,7 +484,7 @@ function renderLightMenu() {
     el("p", { className: "hint", textContent: "A cor de cada tecla é escolhida ao clicar na tecla." }));
 }
 
-const SWATCH = { "sem luz": "#0000", "cores por tecla": "linear-gradient(90deg,#ff453a,#ffd60a,#30d158,#0a84ff)",
+const SWATCH = { "sem luz": "#0000", "pisca ao apertar": "radial-gradient(circle,#ffd60a 0 30%,#0000 32%)", "cores por tecla": "linear-gradient(90deg,#ff453a,#ffd60a,#30d158,#0a84ff)",
   "irradia para as teclas vizinhas": "radial-gradient(circle,#fff 0 25%,#0a84ff 60%,#0000 75%)",
   "arco-íris": "linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta)", "ondas de cor": "linear-gradient(135deg,#ff2d55,#5856d6,#34c759,#ffcc00)" };
 const swatch = (m) => el("span", { className: "sw" + ((LED_MODE_NAMES[model()] ?? {})[m] === "sem luz" ? " off" : ""), style: `background:${SWATCH[(LED_MODE_NAMES[model()] ?? {})[m]] ?? "var(--ctrl)"}` });
